@@ -1,0 +1,359 @@
+import http from "node:http";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { randomBytes, timingSafeEqual, randomUUID } from "node:crypto";
+import pg from "pg";
+import { estimate } from "./public/estimate.js";
+const root = path.dirname(fileURLToPath(import.meta.url));
+const sessions = new Map(),
+  attempts = new Map(),
+  requestRates = new Map();
+const defaults = JSON.parse(
+  await readFile(path.join(root, "pricing.json"), "utf8"),
+);
+const pool = process.env.DATABASE_URL
+  ? new pg.Pool({ connectionString: process.env.DATABASE_URL })
+  : null;
+if (!pool && process.env.NODE_ENV === "production")
+  throw new Error("DATABASE_URL é obrigatório em produção.");
+if (pool) {
+  await pool.query(
+    `CREATE TABLE IF NOT EXISTS pricing_versions (version BIGINT PRIMARY KEY, configuration JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); CREATE TABLE IF NOT EXISTS simulations (id UUID PRIMARY KEY, input JSONB NOT NULL, result JSONB NOT NULL, pricing_version BIGINT REFERENCES pricing_versions(version), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); CREATE INDEX IF NOT EXISTS simulations_created_at_idx ON simulations(created_at DESC);`,
+  );
+  await pool.query(
+    "INSERT INTO pricing_versions(version,configuration) VALUES (1,$1) ON CONFLICT DO NOTHING",
+    [defaults],
+  );
+}
+let localPricing = defaults;
+const localHistory = [],
+  localVersions = [];
+async function getPricing(client = pool) {
+  if (!client) return localPricing;
+  const { rows } = await client.query(
+    "SELECT version,configuration FROM pricing_versions ORDER BY version DESC LIMIT 1",
+  );
+  return { ...rows[0].configuration, version: Number(rows[0].version) };
+}
+function valid(p) {
+  return (
+    p &&
+    typeof p.demonstration === "boolean" &&
+    /^\d{9,15}$/.test(p.whatsapp) &&
+    [
+      "base",
+      "installation",
+      "uncertainty",
+      "renovationFactor",
+      "premiumFactor",
+    ].every((k) => Number.isFinite(p[k]) && p[k] >= 0) &&
+    p.base <= 100000 &&
+    p.installation <= 2 &&
+    p.uncertainty <= 0.8 &&
+    p.renovationFactor >= 1 &&
+    p.renovationFactor <= 5 &&
+    p.premiumFactor >= 1 &&
+    p.premiumFactor <= 5 &&
+    Object.keys(defaults.solutions).every(
+      (k) =>
+        Number.isFinite(p.solutions?.[k]?.price) &&
+        p.solutions[k].price >= 0 &&
+        p.solutions[k].price <= 100000,
+    )
+  );
+}
+function validInput(p) {
+  return (
+    p &&
+    ["A minha casa", "Um cliente"].includes(p.profile) &&
+    ["Moradia", "Apartamento"].includes(p.property) &&
+    ["new", "existing"].includes(p.stage) &&
+    ["essential", "premium"].includes(p.level) &&
+    Number.isInteger(p.area) &&
+    p.area >= 30 &&
+    p.area <= 600 &&
+    [
+      "Arquitetura",
+      "Construção",
+      "Design de interiores",
+      "Outro intermediário",
+      "",
+    ].includes(p.profession) &&
+    p.quantities &&
+    Object.keys(p.quantities).every((k) => k in defaults.solutions) &&
+    Object.keys(defaults.solutions).every(
+      (k) =>
+        Number.isInteger(p.quantities[k]) &&
+        p.quantities[k] >= 0 &&
+        p.quantities[k] <= 100,
+    ) &&
+    Object.values(p.quantities).some((v) => v > 0)
+  );
+}
+async function body(req) {
+  let text = "";
+  for await (const chunk of req) {
+    text += chunk;
+    if (text.length > 16000) throw new SyntaxError("Pedido demasiado grande.");
+  }
+  return JSON.parse(text);
+}
+function json(res, status, data) {
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+  });
+  res.end(JSON.stringify(data));
+}
+const mime = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css",
+  ".js": "text/javascript",
+  ".jpg": "image/jpeg",
+  ".svg": "image/svg+xml",
+};
+function authorized(req) {
+  const token = (req.headers.authorization || "").replace(/^Bearer /, "");
+  return (sessions.get(token) || 0) > Date.now();
+}
+function rateLimit(map, ip, limit) {
+  const now = Date.now();
+  for (const [key, value] of map) if (value.until < now) map.delete(key);
+  const item = map.get(ip) || { count: 0, until: now + 900000 };
+  item.count++;
+  map.set(ip, item);
+  return item.count > limit;
+}
+const server = http.createServer(async (req, res) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+  );
+  try {
+    const url = new URL(req.url, "http://localhost");
+    if (url.pathname === "/api/pricing" && req.method === "GET")
+      return json(res, 200, await getPricing());
+    if (url.pathname === "/api/health") {
+      if (pool) await pool.query("SELECT 1");
+      return json(res, 200, { ok: true, persistent: !!pool });
+    }
+    if (url.pathname === "/api/login" && req.method === "POST") {
+      const secret = process.env.ADMIN_PASSWORD;
+      if (!secret || secret.length < 12)
+        return json(res, 503, {
+          error:
+            "Define ADMIN_PASSWORD com pelo menos 12 caracteres no servidor.",
+        });
+      const ip = req.socket.remoteAddress;
+      if (rateLimit(attempts, ip, 15))
+        return json(res, 429, {
+          error: "Demasiadas tentativas. Aguarde 15 minutos.",
+        });
+      const input = await body(req);
+      const supplied = Buffer.from(String(input.password || ""));
+      const expected = Buffer.from(secret);
+      if (
+        supplied.length !== expected.length ||
+        !timingSafeEqual(supplied, expected)
+      )
+        return json(res, 401, { error: "Palavra-passe incorreta." });
+      attempts.delete(ip);
+      const now = Date.now();
+      for (const [key, until] of sessions)
+        if (until < now) sessions.delete(key);
+      const token = randomBytes(32).toString("hex");
+      sessions.set(token, now + 3600000);
+      return json(res, 200, { token });
+    }
+    if (url.pathname === "/api/logout" && req.method === "POST") {
+      sessions.delete(
+        (req.headers.authorization || "").replace(/^Bearer /, ""),
+      );
+      return json(res, 200, { ok: true });
+    }
+    if (url.pathname === "/api/pricing" && req.method === "PUT") {
+      if (!authorized(req))
+        return json(res, 401, {
+          error: "Sessão expirada. Inicie sessão novamente.",
+        });
+      const p = await body(req);
+      if (!valid(p))
+        return json(res, 400, {
+          error: "Verifique os preços, margens e número de WhatsApp.",
+        });
+      const client = pool ? await pool.connect() : null;
+      try {
+        if (client) {
+          await client.query("BEGIN");
+          await client.query("LOCK TABLE pricing_versions IN EXCLUSIVE MODE");
+        }
+        const current = await getPricing(client);
+        if (p.version !== current.version) {
+          if (client) await client.query("ROLLBACK");
+          return json(res, 409, {
+            error:
+              "Os preços foram alterados noutra sessão. Atualize a página.",
+          });
+        }
+        const next = {
+          ...defaults,
+          demonstration: p.demonstration,
+          whatsapp: p.whatsapp,
+          base: p.base,
+          installation: p.installation,
+          uncertainty: p.uncertainty,
+          renovationFactor: p.renovationFactor,
+          premiumFactor: p.premiumFactor,
+          version: current.version + 1,
+          solutions: Object.fromEntries(
+            Object.entries(defaults.solutions).map(([k, v]) => [
+              k,
+              { ...v, price: p.solutions[k].price },
+            ]),
+          ),
+        };
+        if (client) {
+          await client.query(
+            "INSERT INTO pricing_versions(version,configuration) VALUES ($1,$2)",
+            [next.version, next],
+          );
+          await client.query("COMMIT");
+        } else {
+          localPricing = next;
+          localVersions.unshift({
+            version: next.version,
+            configuration: next,
+            created_at: new Date().toISOString(),
+          });
+        }
+        return json(res, 200, next);
+      } catch (error) {
+        if (client) await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client?.release();
+      }
+    }
+    if (url.pathname === "/api/simulations" && req.method === "POST") {
+      if (rateLimit(requestRates, req.socket.remoteAddress, 100))
+        return json(res, 429, {
+          error: "Demasiadas simulações. Tente mais tarde.",
+        });
+      const supplied = await body(req);
+      if (!validInput(supplied))
+        return json(res, 400, {
+          error: "Verifique as características e quantidades do projeto.",
+        });
+      const input = Object.fromEntries(
+        [
+          "profile",
+          "profession",
+          "property",
+          "stage",
+          "level",
+          "area",
+          "quantities",
+        ].map((k) => [k, supplied[k]]),
+      );
+      const pricing = await getPricing();
+      const result = estimate(input, pricing);
+      const record = {
+        id: randomUUID(),
+        input,
+        result,
+        pricing_version: pricing.version,
+        created_at: new Date().toISOString(),
+      };
+      if (pool)
+        await pool.query(
+          "INSERT INTO simulations(id,input,result,pricing_version) VALUES ($1,$2,$3,$4)",
+          [record.id, input, result, pricing.version],
+        );
+      else {
+        localHistory.unshift(record);
+        localHistory.length = Math.min(localHistory.length, 100);
+      }
+      return json(res, 201, {
+        ...record,
+        demonstration: pricing.demonstration,
+        whatsapp: pricing.whatsapp,
+        persistent: !!pool,
+      });
+    }
+    if (url.pathname === "/api/history" && req.method === "GET") {
+      if (!authorized(req))
+        return json(res, 401, {
+          error: "Sessão expirada. Inicie sessão novamente.",
+        });
+      const page = Math.max(
+        1,
+        Math.min(100000, Number(url.searchParams.get("page")) || 1),
+      );
+      const offset = (Math.floor(page) - 1) * 25;
+      if (pool) {
+        const [s, p, count] = await Promise.all([
+          pool.query(
+            "SELECT * FROM simulations ORDER BY created_at DESC LIMIT 25 OFFSET $1",
+            [offset],
+          ),
+          pool.query(
+            "SELECT * FROM pricing_versions ORDER BY version DESC LIMIT 25",
+          ),
+          pool.query("SELECT COUNT(*) FROM simulations"),
+        ]);
+        return json(res, 200, {
+          simulations: s.rows,
+          versions: p.rows,
+          total: Number(count.rows[0].count),
+          persistent: true,
+        });
+      }
+      return json(res, 200, {
+        simulations: localHistory.slice(offset, offset + 25),
+        versions: localVersions,
+        total: localHistory.length,
+        persistent: false,
+      });
+    }
+    if (url.pathname.startsWith("/api/"))
+      return json(res, 404, { error: "Não encontrado." });
+    if (req.method !== "GET" && req.method !== "HEAD")
+      return json(res, 405, { error: "Método não permitido." });
+    const relative =
+      url.pathname === "/"
+        ? "index.html"
+        : url.pathname === "/admin"
+          ? "admin.html"
+          : decodeURIComponent(url.pathname).replace(/^\//, "");
+    const file = path.resolve(root, "public", relative);
+    if (!file.startsWith(path.join(root, "public") + path.sep))
+      return json(res, 403, { error: "Acesso negado." });
+    const content = await readFile(file);
+    res.writeHead(200, {
+      "Content-Type": mime[path.extname(file)] || "application/octet-stream",
+    });
+    res.end(req.method === "HEAD" ? undefined : content);
+  } catch (error) {
+    if (error.code !== "ENOENT" && !(error instanceof SyntaxError))
+      console.error("Falha no pedido:", error.code || error.name);
+    json(
+      res,
+      error.code === "ENOENT" ? 404 : error instanceof SyntaxError ? 400 : 503,
+      {
+        error:
+          error.code === "ENOENT"
+            ? "Não encontrado."
+            : "Não foi possível concluir o pedido. Tente novamente.",
+      },
+    );
+  }
+});
+server.listen(Number(process.env.PORT) || 3000, "0.0.0.0", () =>
+  console.log(
+    `ORYEON em http://localhost:${process.env.PORT || 3000}${pool ? " · PostgreSQL" : " · pré-visualização sem persistência"}`,
+  ),
+);

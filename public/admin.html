@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Gestão — ORYEON</title>
+    <link rel="icon" href="/assets/mark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/admin.js"></script>
+  </head>
+  <body>
+    <header class="header">
+      <a class="brand" href="/"
+        ><img src="/assets/mark.svg" width="42" height="42" alt="" /><span
+          >ORYEON<small>ÁREA DE GESTÃO</small></span
+        ></a
+      ><a href="/" class="text-button">Ver site</a>
+    </header>
+    <main class="admin-main">
+      <div class="admin-title">
+        <h1>O seu negócio.<br /><em>Sob controlo.</em></h1>
+        <button id="logout" class="text-button" hidden>Terminar sessão</button>
+      </div>
+      <p id="status" class="admin-status" role="status"></p>
+      <form id="login" class="admin-card">
+        <h2>Acesso à gestão</h2>
+        <label class="field"
+          >Palavra-passe<input
+            type="password"
+            name="password"
+            required
+            autocomplete="current-password"
+            minlength="12" /></label
+        ><button class="button" type="submit">Entrar</button>
+      </form>
+      <div id="dashboard" hidden>
+        <form id="pricing-form" class="admin-card">
+          <h2>Preços por unidade</h2>
+          <p>
+            Valores em euros, sem IVA. Alterações aplicam-se às próximas
+            simulações; o histórico mantém os valores originais.
+          </p>
+          <div id="price-fields" class="admin-grid"></div>
+          <h2>Configuração da estimativa</h2>
+          <div class="admin-grid">
+            <label class="field"
+              >Integração e arranque (€)<input
+                name="base"
+                type="number"
+                min="0"
+                max="100000"
+                step="0.01"
+                required /></label
+            ><label class="field"
+              >Instalação sobre equipamentos (%)<input
+                name="installation"
+                type="number"
+                min="0"
+                max="200"
+                step="0.1"
+                required /></label
+            ><label class="field"
+              >Amplitude do intervalo (± %)<input
+                name="uncertainty"
+                type="number"
+                min="0"
+                max="80"
+                step="0.1"
+                required /></label
+            ><label class="field"
+              >Multiplicador para casa existente<input
+                name="renovationFactor"
+                type="number"
+                min="1"
+                max="5"
+                step="0.01"
+                required /></label
+            ><label class="field"
+              >Multiplicador de personalização<input
+                name="premiumFactor"
+                type="number"
+                min="1"
+                max="5"
+                step="0.01"
+                required /></label
+            ><label class="field"
+              >WhatsApp (indicativo + número, só dígitos)<input
+                name="whatsapp"
+                type="tel"
+                pattern="[0-9]{9,15}"
+                required
+            /></label>
+          </div>
+          <label class="check-label"
+            ><input name="demonstration" type="checkbox" /> Identificar preços
+            como demonstrativos</label
+          ><button class="button" type="submit">Guardar preços</button>
+        </form>
+        <section class="admin-card history-section">
+          <div class="admin-title">
+            <h2>Histórico de simulações</h2>
+            <button id="refresh" class="text-button">Atualizar</button>
+          </div>
+          <p id="history-info"></p>
+          <div id="history"></div>
+          <div class="admin-title">
+            <button id="prev-page" class="text-button">Página anterior</button
+            ><span id="page-label"></span
+            ><button id="next-page" class="text-button">Página seguinte</button>
+          </div>
+          <h2>Histórico de preços</h2>
+          <p>
+            Últimas 25 versões. Todas as versões são preservadas na base de
+            dados.
+          </p>
+          <div id="versions"></div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

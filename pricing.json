@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "demonstration": true,
+  "whatsapp": "351939648882",
+  "base": 650,
+  "installation": 0.22,
+  "uncertainty": 0.2,
+  "renovationFactor": 1.15,
+  "premiumFactor": 1.5,
+  "solutions": {
+    "lighting": {
+      "name": "Iluminação inteligente",
+      "unit": "circuitos",
+      "price": 140
+    },
+    "blinds": { "name": "Estores e cortinas", "unit": "motores", "price": 190 },
+    "climate": { "name": "Climatização", "unit": "zonas", "price": 280 },
+    "security": {
+      "name": "Segurança e acessos",
+      "unit": "pontos",
+      "price": 240
+    },
+    "audio": { "name": "Áudio ambiente", "unit": "divisões", "price": 420 },
+    "energy": { "name": "Gestão de energia", "unit": "pontos", "price": 210 }
+  }
+}

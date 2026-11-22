@@ -1,0 +1,61 @@
+# ORYEON
+
+Site responsivo em português de Portugal, simulador de domótica, gestão de preços e histórico persistente em PostgreSQL. Frontend HTML/CSS/JavaScript, servidor Node.js e driver `pg`.
+
+## Executar localmente
+
+Requer Node.js 22 ou superior e npm.
+
+```sh
+npm ci
+npm start
+```
+
+Abrir http://localhost:3000. Sem `DATABASE_URL`, a pré-visualização funciona em memória: os dados desaparecem ao reiniciar. Em produção, o servidor recusa iniciar sem PostgreSQL.
+
+Definir variáveis de ambiente antes de iniciar (não colocar segredos no Git):
+
+- `DATABASE_URL`: ligação PostgreSQL. No Render usar a ligação interna, na mesma região.
+- `ADMIN_PASSWORD`: palavra-passe com pelo menos 12 caracteres para `/admin`.
+- `PORT`: porta, por defeito 3000; definida automaticamente pelo Render.
+- `NODE_ENV=production`: exige base de dados.
+
+O servidor cria as tabelas e os índices no primeiro arranque. As alterações de preços são transacionais, com controlo de versão para evitar sobrepor alterações simultâneas.
+
+## Render
+
+O `render.yaml` prepara um Web Service e uma base PostgreSQL em Frankfurt, com planos pagos. Rever os planos no painel antes de criar os recursos. Configuração segundo a [referência oficial de Blueprints](https://render.com/docs/blueprint-spec).
+
+1. Publicar este código no repositório `Temotteo/oryeon`.
+2. No Render, criar um **Blueprint** a partir desse repositório.
+3. Definir `ADMIN_PASSWORD` quando solicitado. A ligação à base de dados é configurada pelo Blueprint.
+4. Após o deploy, abrir `/admin`, rever todos os preços e retirar a opção de valores demonstrativos apenas quando estiverem validados.
+5. Configurar `www.oryeon.pt` em Custom Domains no Render e aplicar os registos DNS indicados no painel.
+
+Se já existir uma base de dados, criar apenas o Web Service com `npm ci && npm run check` como build e `npm start` como start. Configurar `DATABASE_URL` com a ligação interna dessa base, em vez de criar uma segunda. Ativar e verificar a política de backups apropriada no Render.
+
+## Preços e histórico
+
+- `pricing.json` contém exclusivamente os valores de arranque, atualmente demonstrativos.
+- `/admin` permite alterar preços unitários, custo de integração, percentagem de instalação, amplitude do intervalo, multiplicadores e WhatsApp.
+- `pricing_versions` conserva todas as tabelas de preços. A gestão mostra as 25 versões mais recentes.
+- `simulations` conserva a configuração e o resultado calculado no servidor, associados à versão de preços. A gestão permite consultar páginas de 25 resultados.
+- As alterações futuras não recalculam simulações antigas.
+- A área sugere quantidades; o preço é calculado pelas quantidades efetivamente escolhidas. O perfil profissional não aumenta o preço.
+- A estimativa arredonda o limite inferior para baixo e o superior para cima, em múltiplos de 50 €. Os valores excluem IVA.
+- A sessão de gestão dura uma hora e é mantida só em memória; reiniciar o servidor exige novo login. Esta versão destina-se a uma única instância do servidor.
+
+O WhatsApp abre uma mensagem com referência e resumo; não envia mensagens automaticamente. Contactos configurados: `351939648882`, `geral@oryeon.pt`.
+
+## Validação
+
+```sh
+npm run check
+npm test
+```
+
+Os testes cobrem cálculo, multiplicadores, validação, proteção da gestão, atualizações de preço, conflitos de versão e preservação do resultado histórico no modo de pré-visualização. A integração real com PostgreSQL deve também ser verificada após disponibilizar a base de dados.
+
+## Imagem e identidade
+
+A identidade azul profundo/dourado e o símbolo vetorial são inspirados na referência fornecida. A fotografia ilustrativa de interior vem de [Unsplash](https://images.unsplash.com/photo-1600210492486-724fe5c67fb0) e está guardada localmente; não é apresentada como projeto realizado pela ORYEON. Substituir pelo logótipo vetorial oficial quando disponível.
