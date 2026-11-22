@@ -1,4 +1,5 @@
 import { euros } from "./estimate.js";
+import { projectSummary } from "./project-summary.js";
 const $ = (selector) => document.querySelector(selector);
 const form = $("#sim-form");
 form.noValidate = true;
@@ -108,7 +109,7 @@ function renderResult(record) {
     row.append(label, amount);
     $("#result-details").append(row);
   }
-  summary = `Olá, ORYEON! Gostaria de falar sobre este projeto.\n\nReferência: ${record.id}\nPerfil: ${input.profile}${input.profession ? " · " + input.profession : ""}\nImóvel: ${input.property} · ${input.area} m²\nFase: ${input.stage === "new" ? "Construção / remodelação integral" : "Casa existente"}\nNível: ${input.level === "premium" ? "Personalizado" : "Essencial"}\n\n${result.items.map((i) => `${i.name}: ${i.quantity}`).join("\n")}\n\nIntervalo indicativo: ${euros(result.min)} – ${euros(result.max)} (sem IVA).\nTabela de preços: v${record.pricing_version}. ${record.demonstration ? "Valores demonstrativos. " : ""}Sujeito a avaliação técnica. Exclui obras civis, equipamentos de climatização, luminárias, estores e cortinas.`;
+  summary = projectSummary(record);
   $("#whatsapp-result").href =
     `https://wa.me/${record.whatsapp}?text=${encodeURIComponent(summary)}`;
 }

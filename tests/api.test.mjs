@@ -68,6 +68,7 @@ test("simulação, autenticação, preços e histórico", async (t) => {
   const response = await api("/api/simulations", "POST", input);
   assert.equal(response.status, 201);
   const first = await response.json();
+  assert.equal(first.reference, "OR0001");
   assert.equal(first.result.min, 4050);
   assert.equal(
     (
@@ -95,13 +96,22 @@ test("simulação, autenticação, preços e histórico", async (t) => {
     409,
   );
   const second = await (await api("/api/simulations", "POST", input)).json();
+  assert.equal(second.reference, "OR0002");
   assert.ok(second.result.min > first.result.min);
   const history = await (
     await api("/api/history", "GET", undefined, login.token)
   ).json();
   assert.equal(history.total, 2);
+  assert.equal(history.simulations[1].reference, first.reference);
   assert.equal(history.simulations[1].result.min, first.result.min);
   assert.equal(history.versions.length, 1);
+  const concurrent = await Promise.all(
+    Array.from({ length: 5 }, async () =>
+      (await api("/api/simulations", "POST", input)).json(),
+    ),
+  );
+  assert.equal(new Set(concurrent.map(record => record.reference)).size, 5);
+  assert.ok(concurrent.every(record => /^OR000[3-7]$/.test(record.reference)));
   assert.equal((await api("/pricing.json")).status, 404);
   await api("/api/logout", "POST", {}, login.token);
   assert.equal(

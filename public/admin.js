@@ -74,9 +74,10 @@ async function history() {
     const input = row.input;
     $("#history").append(
       detail(
-        `${new Date(row.created_at).toLocaleString("pt-PT")} · ${input.property} · ${euros(row.result.min)} – ${euros(row.result.max)}`,
+        `${row.reference || row.id} · ${new Date(row.created_at).toLocaleString("pt-PT")} · ${input.property} · ${euros(row.result.min)} – ${euros(row.result.max)}`,
         [
-          `Referência: ${row.id}`,
+          `Referência: ${row.reference || row.id}`,
+          `Identificador interno / referência anterior: ${row.id}`,
           `${input.profile}${input.profession ? " · " + input.profession : ""} · ${input.area} m² · ${input.stage === "new" ? "Construção / remodelação integral" : "Casa existente"} · ${input.level === "premium" ? "Personalizado" : "Essencial"}`,
           `Tabela v${row.pricing_version} · Sem IVA`,
           ...row.result.items.map(

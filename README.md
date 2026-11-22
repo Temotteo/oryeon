@@ -41,6 +41,8 @@ Se já existir uma base de dados, criar apenas o Web Service com `npm ci && npm 
 - `pricing_versions` conserva todas as tabelas de preços. A gestão mostra as 25 versões mais recentes.
 - `simulations` conserva a configuração e o resultado calculado no servidor, associados à versão de preços. A gestão permite consultar páginas de 25 resultados.
 - As alterações futuras não recalculam simulações antigas.
+- Cada simulação tem uma referência pública sequencial (`OR0001`, `OR0002`, …), atribuída por uma sequência PostgreSQL e preservada entre reinícios. A migração adiciona referências aos registos existentes sem substituir os UUIDs anteriores, que continuam visíveis na gestão. Podem existir saltos na numeração após operações abortadas.
+- O WhatsApp e o resumo descarregado usam uma mensagem orientada ao cliente, sem versão da tabela, nível de personalização nem quantidades. A gestão mantém esses detalhes.
 - A área sugere quantidades; o preço é calculado pelas quantidades efetivamente escolhidas. O perfil profissional não aumenta o preço.
 - A estimativa arredonda o limite inferior para baixo e o superior para cima, em múltiplos de 50 €. Os valores excluem IVA.
 - A sessão de gestão dura uma hora e é mantida só em memória; reiniciar o servidor exige novo login. Esta versão destina-se a uma única instância do servidor.

@@ -25,8 +25,20 @@ if (pool) {
     "INSERT INTO pricing_versions(version,configuration) VALUES (1,$1) ON CONFLICT DO NOTHING",
     [defaults],
   );
+  // Add persistent, concurrency-safe references without replacing existing UUIDs.
+  await pool.query(
+    `ALTER TABLE simulations ADD COLUMN IF NOT EXISTS reference_number BIGSERIAL;
+     CREATE UNIQUE INDEX IF NOT EXISTS simulations_reference_number_idx ON simulations(reference_number);`,
+  );
 }
 let localPricing = defaults;
+let localReferenceNumber = 0;
+function withReference(record) {
+  return {
+    ...record,
+    reference: `OR${String(record.reference_number).padStart(4, "0")}`,
+  };
+}
 const localHistory = [],
   localVersions = [];
 async function getPricing(client = pool) {
@@ -268,17 +280,19 @@ const server = http.createServer(async (req, res) => {
         pricing_version: pricing.version,
         created_at: new Date().toISOString(),
       };
-      if (pool)
-        await pool.query(
-          "INSERT INTO simulations(id,input,result,pricing_version) VALUES ($1,$2,$3,$4)",
+      if (pool) {
+        const inserted = await pool.query(
+          "INSERT INTO simulations(id,input,result,pricing_version) VALUES ($1,$2,$3,$4) RETURNING reference_number",
           [record.id, input, result, pricing.version],
         );
-      else {
+        record.reference_number = inserted.rows[0].reference_number;
+      } else {
+        record.reference_number = ++localReferenceNumber;
         localHistory.unshift(record);
         localHistory.length = Math.min(localHistory.length, 100);
       }
       return json(res, 201, {
-        ...record,
+        ...withReference(record),
         demonstration: pricing.demonstration,
         whatsapp: pricing.whatsapp,
         persistent: !!pool,
@@ -306,14 +320,14 @@ const server = http.createServer(async (req, res) => {
           pool.query("SELECT COUNT(*) FROM simulations"),
         ]);
         return json(res, 200, {
-          simulations: s.rows,
+          simulations: s.rows.map(withReference),
           versions: p.rows,
           total: Number(count.rows[0].count),
           persistent: true,
         });
       }
       return json(res, 200, {
-        simulations: localHistory.slice(offset, offset + 25),
+        simulations: localHistory.slice(offset, offset + 25).map(withReference),
         versions: localVersions,
         total: localHistory.length,
         persistent: false,
