@@ -54,6 +54,8 @@ Em **Saldo mensal**, selecione o mês para comparar todos os movimentos ativos d
 
 O resumo exclui movimentos arquivados e mostra saldos negativos. É um resumo dos registos do mês, não o saldo bancário: não há data separada de liquidação nem saldo inicial acumulado. Valores monetários são calculados em cêntimos inteiros.
 
+O separador **Saldo mensal** inclui gráficos dos últimos 6 ou 12 meses até ao mês selecionado: barras de receitas/gastos e linha do saldo mensal (não acumulado). O seletor distingue valores registados, incluindo pendentes, de receitas recebidas/gastos pagos. Meses sem movimentos aparecem a zero; arquivados são excluídos. Uma tabela apresenta todos os valores exatos e os gráficos podem ser deslocados horizontalmente em ecrãs pequenos. O endpoint autenticado `/api/finance/evolution` agrega os dados no PostgreSQL numa única consulta.
+
 ### Simulador
 
 - `pricing.json` contém exclusivamente os valores de arranque, atualmente demonstrativos.

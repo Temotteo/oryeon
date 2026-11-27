@@ -464,6 +464,70 @@
             pagamento.
           </p>
           <p id="balance-pending"></p>
+          <section class="finance-trends" aria-labelledby="trend-heading">
+            <h2 id="trend-heading">Evolução mensal</h2>
+            <div class="admin-grid">
+              <label class="field"
+                >Período até ao mês do resumo<select id="trend-period">
+                  <option value="6">Últimos 6 meses</option>
+                  <option value="12" selected>Últimos 12 meses</option>
+                </select></label
+              >
+              <label class="field"
+                >Valores apresentados<select id="trend-mode">
+                  <option value="registered">
+                    Registados (inclui pendentes)
+                  </option>
+                  <option value="settled">Recebidos e pagos</option>
+                </select></label
+              >
+            </div>
+            <p id="trend-status" role="status"></p>
+            <p id="trend-caption"></p>
+            <h3>Receitas e gastos</h3>
+            <p class="chart-legend">
+              <span class="legend-income">Receitas</span
+              ><span class="legend-expense">Gastos</span>
+            </p>
+            <div
+              id="trend-comparison"
+              class="chart-scroll"
+              tabindex="0"
+              role="region"
+              aria-label="Gráfico mensal de receitas e gastos"
+            ></div>
+            <h3 id="trend-balance-heading">Saldo previsto por mês</h3>
+            <div
+              id="trend-balance"
+              class="chart-scroll"
+              tabindex="0"
+              role="region"
+              aria-label="Gráfico do saldo mensal"
+            ></div>
+            <p class="field-help">
+              Os valores seguem a data registada em cada movimento. O saldo é
+              mensal, não acumulado. Registos arquivados são excluídos.
+            </p>
+            <details>
+              <summary>Consultar valores mensais</summary>
+              <div class="chart-scroll">
+                <table class="trend-table">
+                  <caption id="trend-table-caption">
+                    Valores mensais em euros
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Mês</th>
+                      <th scope="col">Receitas</th>
+                      <th scope="col">Gastos</th>
+                      <th scope="col">Saldo</th>
+                    </tr>
+                  </thead>
+                  <tbody id="trend-table"></tbody>
+                </table>
+              </div>
+            </details>
+          </section>
         </section>
       </div>
     </main>

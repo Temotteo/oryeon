@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { randomBytes, timingSafeEqual, randomUUID } from "node:crypto";
 import pg from "pg";
 import { estimate } from "./public/estimate.js";
-import { monthlyBalance } from "./finance.mjs";
+import { monthlyBalance, financialEvolution, trendMonths } from "./finance.mjs";
 import {
   categories,
   expenseSchema,
@@ -164,6 +164,25 @@ const server = http.createServer(async (req, res) => {
   );
   try {
     const url = new URL(req.url, "http://localhost");
+    if (url.pathname === "/api/finance/evolution" && req.method === "GET") {
+      if (!authorized(req))
+        return json(res, 401, {
+          error: "Sessão expirada. Inicie sessão novamente.",
+        });
+      const end = url.searchParams.get("end") || "",
+        count = Number(url.searchParams.get("months") || 12);
+      try {
+        trendMonths(end, count);
+      } catch {
+        return json(res, 400, {
+          error: "Selecione um mês válido e um período de 6 ou 12 meses.",
+        });
+      }
+      return json(res, 200, {
+        items: await financialEvolution(expenses, revenues, end, count, pool),
+        persistent: !!pool,
+      });
+    }
     if (url.pathname === "/api/finance/monthly" && req.method === "GET") {
       if (!authorized(req))
         return json(res, 401, {

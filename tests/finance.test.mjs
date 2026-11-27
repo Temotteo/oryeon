@@ -2,7 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRevenueStore, validateRevenue } from "../revenues.mjs";
 import { createExpenseStore } from "../expenses.mjs";
-import { monthlyBalance } from "../finance.mjs";
+import {
+  monthlyBalance,
+  financialEvolution,
+  trendMonths,
+} from "../finance.mjs";
+import { chartSeries } from "../public/admin-charts.js";
 const income = {
   description: "Instalação",
   category: "Instalações",
@@ -23,6 +28,54 @@ const cost = {
   notes: "",
   paid: true,
 };
+test("evolução mensal cruza anos e rejeita períodos inválidos", () => {
+  assert.deepEqual(trendMonths("2026-03", 6), [
+    "2025-10",
+    "2025-11",
+    "2025-12",
+    "2026-01",
+    "2026-02",
+    "2026-03",
+  ]);
+  assert.deepEqual(trendMonths("2000-01", 12), ["2000-01"]);
+  for (const [end, count] of [
+    ["2026-13", 6],
+    ["1999-12", 12],
+    ["2026-11", 100],
+    ["", 6],
+  ])
+    assert.throws(() => trendMonths(end, count));
+});
+test("gráficos preservam meses vazios, saldo negativo e valores liquidados", async () => {
+  const revenues = createRevenueStore(null),
+    expenses = createExpenseStore(null);
+  const archived = await revenues.save({
+    ...income,
+    revenue_date: "2026-10-01",
+    amount_cents: 99999,
+  });
+  await revenues.save({ archived: true }, archived.id, 1);
+  await expenses.save({
+    ...cost,
+    expense_date: "2026-10-01",
+    amount_cents: 1055,
+  });
+  await revenues.save({ ...income, received: false });
+  await expenses.save(cost);
+  await revenues.save({
+    ...income,
+    revenue_date: "2026-12-01",
+    amount_cents: 99999,
+  });
+  const items = await financialEvolution(expenses, revenues, "2026-11", 6);
+  assert.equal(items.length, 6);
+  assert.equal(items[0].balance, 0);
+  assert.equal(items[4].balance, -1055);
+  assert.equal(items[5].balance, 7995);
+  assert.equal(chartSeries(items, "registered")[5].income, 10050);
+  assert.equal(chartSeries(items, "settled")[5].income, 0);
+  assert.equal(chartSeries(items, "settled")[5].balance, -2055);
+});
 test("receitas validam datas, valores e estados sem aceitar campos adicionais", () => {
   assert.ok(validateRevenue(income));
   for (const change of [

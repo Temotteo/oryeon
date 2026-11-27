@@ -1518,3 +1518,108 @@ select {
   background: #fff;
   color: var(--ink);
 }
+.finance-trends {
+  border-top: 1px solid #cbd3d3;
+  margin-top: 30px;
+  padding-top: 12px;
+}
+.finance-trends h3 {
+  font-size: 18px;
+  margin-top: 30px;
+}
+.chart-scroll {
+  overflow-x: auto;
+  border: 1px solid #dbe2de;
+  border-radius: 6px;
+  background: #fff;
+  padding: 8px;
+}
+.chart-scroll svg {
+  display: block;
+  width: 100%;
+  min-width: 640px;
+}
+.chart-grid {
+  stroke: #e5ebe7;
+  stroke-width: 1;
+}
+.chart-zero {
+  stroke: #64747a;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.chart-axis {
+  fill: #52666d;
+  font-size: 13px;
+  font-family: Arial, sans-serif;
+}
+.chart-income {
+  fill: #24766c;
+}
+.chart-expense {
+  fill: #b87428;
+}
+.chart-balance-line {
+  fill: none;
+  stroke: #244d76;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.chart-positive {
+  fill: #244d76;
+  stroke: #fff;
+  stroke-width: 2;
+}
+.chart-negative {
+  fill: #ac3535;
+  stroke: #fff;
+  stroke-width: 2;
+}
+.chart-legend {
+  display: flex;
+  gap: 25px;
+}
+.chart-legend span:before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 2px;
+}
+.legend-income:before {
+  background: #24766c;
+}
+.legend-expense:before {
+  background: #b87428;
+}
+.trend-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.trend-table th,
+.trend-table td {
+  padding: 12px;
+  border-bottom: 1px solid #dbe2de;
+  text-align: right;
+}
+.trend-table th:first-child {
+  text-align: left;
+}
+.trend-table caption {
+  padding: 14px;
+  text-align: left;
+  color: #52666d;
+}
+.finance-trends details {
+  margin-top: 20px;
+}
+.finance-trends summary {
+  cursor: pointer;
+  font-size: 14px;
+}
+.finance-trends #trend-status {
+  min-height: 22px;
+}

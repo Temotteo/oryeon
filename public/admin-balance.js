@@ -1,3 +1,4 @@
+import { setupCharts } from "./admin-charts.js";
 const money = (cents) =>
   new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(
     cents / 100,
@@ -11,6 +12,7 @@ export function setupBalance(request) {
     month: "2-digit",
   }).format(new Date());
   let generation = 0;
+  const charts = setupCharts(request, () => form.elements.month.value);
   const fields = {
     revenues: "revenues",
     expenses: "expenses",
@@ -21,6 +23,7 @@ export function setupBalance(request) {
   };
   function clear() {
     generation++;
+    charts.clear();
     for (const key of Object.keys(fields)) {
       $(`#balance-${key}`).textContent = "—";
       $(`#balance-${key}`).classList.remove("negative");
@@ -47,6 +50,7 @@ export function setupBalance(request) {
       $("#balance-status").textContent = data.persistent
         ? "Resumo atualizado."
         : "Pré-visualização: dados temporários.";
+      await charts.load();
     } catch (error) {
       if (current === generation)
         $("#balance-status").textContent = error.message;

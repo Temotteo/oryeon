@@ -334,6 +334,44 @@ test("simulação, autenticação, preços e histórico", async (t) => {
     ).status,
     200,
   );
+  assert.equal(
+    (await api("/api/finance/evolution?end=2026-11&months=6")).status,
+    401,
+  );
+  assert.equal(
+    (
+      await api(
+        "/api/finance/evolution?end=2026-11&months=999",
+        "GET",
+        undefined,
+        login.token,
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await api(
+        "/api/finance/evolution?end=invalid",
+        "GET",
+        undefined,
+        login.token,
+      )
+    ).status,
+    400,
+  );
+  const trend = await (
+    await api(
+      "/api/finance/evolution?end=2026-11&months=6",
+      "GET",
+      undefined,
+      login.token,
+    )
+  ).json();
+  assert.equal(trend.items.length, 6);
+  assert.equal(trend.items[0].balance, 0);
+  assert.equal(trend.items[5].revenues, 12345);
+  assert.equal(trend.items[5].settled_balance, 0);
   await api("/api/logout", "POST", {}, login.token);
   assert.equal(
     (await api("/api/history", "GET", undefined, login.token)).status,
