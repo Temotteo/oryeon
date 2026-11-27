@@ -42,6 +42,18 @@ Em `/admin`, a secção **Gastos** permite criar e editar despesas com descriç�
 
 Os valores são guardados em cêntimos inteiros na tabela PostgreSQL `expenses`, criada automaticamente no arranque. O arquivo é reversível através do filtro **Arquivados** e do botão **Restaurar**. Edições simultâneas são protegidas por versão. Todos os endpoints de gastos exigem autenticação de administrador. Esta área é um registo de despesas, sem pagamentos automáticos nem substituição de software de contabilidade.
 
+### Receitas e saldo mensal
+
+Em **Receitas**, registe descrição, data, valor total (incluindo IVA quando aplicável), categoria, cliente, referência de projeto e notas. Marque como recebido ou pendente. A tabela `revenues` é criada automaticamente no PostgreSQL, sem alterar os gastos existentes. Edição, arquivo reversível, filtros e proteção contra alterações simultâneas funcionam como nos gastos.
+
+Em **Saldo mensal**, selecione o mês para comparar todos os movimentos ativos desse período, independentemente da paginação e dos filtros usados nas outras secções:
+
+- **Saldo previsto:** receitas totais menos gastos totais, incluindo pendentes.
+- **Saldo liquidado:** receitas marcadas como recebidas menos gastos marcados como pagos, pela data registada em cada movimento.
+- **Por receber / por pagar:** valores pendentes do mês.
+
+O resumo exclui movimentos arquivados e mostra saldos negativos. É um resumo dos registos do mês, não o saldo bancário: não há data separada de liquidação nem saldo inicial acumulado. Valores monetários são calculados em cêntimos inteiros.
+
 ### Simulador
 
 - `pricing.json` contém exclusivamente os valores de arranque, atualmente demonstrativos.

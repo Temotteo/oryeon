@@ -1,5 +1,7 @@
 import { euros } from "./estimate.js";
 import { setupExpenses } from "./admin-expenses.js";
+import { setupRevenues } from "./admin-revenues.js";
+import { setupBalance } from "./admin-balance.js";
 const $ = (s) => document.querySelector(s);
 let token = "",
   pricing,
@@ -18,6 +20,8 @@ async function request(url, options = {}) {
     if (response.status === 401) {
       token = "";
       expenseArea.clear();
+      revenueArea.clear();
+      balanceArea.clear();
       $("#dashboard").hidden = true;
       $("#login").hidden = false;
       $("#logout").hidden = true;
@@ -30,6 +34,8 @@ function status(message) {
   $("#status").textContent = message;
 }
 const expenseArea = setupExpenses(request);
+const revenueArea = setupRevenues(request);
+const balanceArea = setupBalance(request);
 document.querySelectorAll("[data-admin-target]").forEach((button) =>
   button.addEventListener("click", () => {
     document
@@ -45,6 +51,8 @@ document.querySelectorAll("[data-admin-target]").forEach((button) =>
         item.setAttribute("aria-pressed", String(item === button)),
       );
     if (button.dataset.adminTarget === "expenses") expenseArea.load();
+    if (button.dataset.adminTarget === "revenues") revenueArea.load();
+    if (button.dataset.adminTarget === "balance") balanceArea.load();
   }),
 );
 function fill() {
@@ -152,6 +160,10 @@ $("#login").addEventListener("submit", async (event) => {
     $("#logout").hidden = false;
     if (!document.querySelector('[data-admin-panel="expenses"]').hidden)
       await expenseArea.load();
+    if (!document.querySelector('[data-admin-panel="revenues"]').hidden)
+      await revenueArea.load();
+    if (!document.querySelector('[data-admin-panel="balance"]').hidden)
+      await balanceArea.load();
     status("Sessão iniciada. As alterações de preços ficam registadas.");
   } catch (error) {
     status(error.message);
@@ -195,6 +207,8 @@ $("#logout").addEventListener("click", async () => {
   } finally {
     token = "";
     expenseArea.clear();
+    revenueArea.clear();
+    balanceArea.clear();
     $("#dashboard").hidden = true;
     $("#login").hidden = false;
     $("#logout").hidden = true;

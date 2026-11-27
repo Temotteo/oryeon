@@ -42,6 +42,9 @@ test("simulação, autenticação, preços e histórico", async (t) => {
   assert.equal((await api("/")).status, 200);
   assert.equal((await api("/api/history")).status, 401);
   assert.equal((await api("/api/expenses")).status, 401);
+  assert.equal((await api("/api/revenues")).status, 401);
+  assert.equal((await api("/api/revenues", "POST", {})).status, 401);
+  assert.equal((await api("/api/finance/monthly?month=2026-11")).status, 401);
   assert.equal((await api("/api/expenses", "POST", {})).status, 401);
   assert.equal((await api("/api/pricing", "PUT", {})).status, 401);
   assert.equal(
@@ -203,6 +206,134 @@ test("simulação, autenticação, preços e histórico", async (t) => {
   ).json();
   assert.equal(archivedList.items[0].id, created.id);
   assert.equal(archivedList.total, 800);
+  const income = {
+    description: "Instalação",
+    category: "Instalações",
+    revenue_date: "2026-11-27",
+    amount_cents: 12345,
+    customer: "Cliente",
+    project: "OR0001",
+    notes: "",
+    received: true,
+  };
+  const incomeResponse = await api(
+    "/api/revenues",
+    "POST",
+    income,
+    login.token,
+  );
+  assert.equal(incomeResponse.status, 201);
+  const revenue = await incomeResponse.json();
+  assert.equal(
+    (await api(`/api/revenues/${revenue.id}`, "PUT", { ...income, version: 1 }))
+      .status,
+    401,
+  );
+  assert.equal(
+    (
+      await api(
+        "/api/revenues",
+        "POST",
+        { ...income, revenue_date: "2026-02-30" },
+        login.token,
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (await api("/api/revenues?state=paid", "GET", undefined, login.token))
+      .status,
+    400,
+  );
+  const revenueList = await (
+    await api("/api/revenues?state=received", "GET", undefined, login.token)
+  ).json();
+  assert.equal(revenueList.received, 12345);
+  assert.ok(revenueList.categories.includes("Instalações"));
+  let balance = await (
+    await api(
+      "/api/finance/monthly?month=2026-11",
+      "GET",
+      undefined,
+      login.token,
+    )
+  ).json();
+  assert.equal(balance.balance, 12345);
+  assert.equal(balance.expenses, 0);
+  assert.equal(
+    (
+      await api(
+        "/api/finance/monthly?month=2026-13",
+        "GET",
+        undefined,
+        login.token,
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await api(
+        `/api/revenues/${revenue.id}`,
+        "PUT",
+        { ...income, received: false, version: 1 },
+        login.token,
+      )
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await api(
+        `/api/revenues/${revenue.id}`,
+        "PUT",
+        { ...income, version: 1 },
+        login.token,
+      )
+    ).status,
+    409,
+  );
+  balance = await (
+    await api(
+      "/api/finance/monthly?month=2026-11",
+      "GET",
+      undefined,
+      login.token,
+    )
+  ).json();
+  assert.equal(balance.settled_balance, 0);
+  assert.equal(balance.pending_revenues, 12345);
+  assert.equal(
+    (
+      await api(
+        `/api/revenues/${revenue.id}`,
+        "PATCH",
+        { archived: true, version: 2 },
+        login.token,
+      )
+    ).status,
+    200,
+  );
+  balance = await (
+    await api(
+      "/api/finance/monthly?month=2026-11",
+      "GET",
+      undefined,
+      login.token,
+    )
+  ).json();
+  assert.equal(balance.balance, 0);
+  assert.equal(
+    (
+      await api(
+        `/api/revenues/${revenue.id}`,
+        "PATCH",
+        { archived: false, version: 3 },
+        login.token,
+      )
+    ).status,
+    200,
+  );
   await api("/api/logout", "POST", {}, login.token);
   assert.equal(
     (await api("/api/history", "GET", undefined, login.token)).status,

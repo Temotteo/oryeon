@@ -53,6 +53,20 @@
           >
             Gastos
           </button>
+          <button
+            type="button"
+            data-admin-target="revenues"
+            aria-pressed="false"
+          >
+            Receitas
+          </button>
+          <button
+            type="button"
+            data-admin-target="balance"
+            aria-pressed="false"
+          >
+            Saldo mensal
+          </button>
         </nav>
         <form id="pricing-form" class="admin-card" data-admin-panel="prices">
           <h2>Preços por unidade</h2>
@@ -262,6 +276,194 @@
               Página seguinte
             </button>
           </div>
+        </section>
+        <section
+          class="admin-card expense-section"
+          data-admin-panel="revenues"
+          hidden
+        >
+          <div class="admin-title">
+            <h2>Gestão de receitas</h2>
+            <button type="button" class="text-button" id="revenue-refresh">
+              Atualizar
+            </button>
+          </div>
+          <p>
+            Registe as receitas da ORYEON e acompanhe o que já foi recebido e o
+            que está pendente. Introduza o valor total da receita, incluindo IVA
+            quando aplicável.
+          </p>
+          <p id="revenue-status" role="status"></p>
+          <form id="revenue-filters" class="admin-grid">
+            <label class="field"
+              >Mês<input type="month" name="month" min="2000-01" max="2100-12"
+            /></label>
+            <label class="field"
+              >Categoria<select name="category">
+                <option value="">Todas as categorias</option>
+              </select></label
+            >
+            <label class="field"
+              >Recebimento<select name="state">
+                <option value="">Todos</option>
+                <option value="received">Recebido</option>
+                <option value="pending">Pendente</option>
+              </select></label
+            >
+            <label class="field"
+              >Registos<select name="archived">
+                <option value="false">Ativos</option>
+                <option value="true">Arquivados</option>
+              </select></label
+            >
+            <button type="submit" class="button">Aplicar filtros</button
+            ><button type="button" id="revenue-clear" class="text-button">
+              Ver todos os meses
+            </button>
+          </form>
+          <div class="expense-totals" aria-live="polite">
+            <div>
+              <span>Total filtrado</span><strong id="revenue-total">—</strong>
+            </div>
+            <div>
+              <span>Recebido</span><strong id="revenue-received">—</strong>
+            </div>
+            <div>
+              <span>Pendente</span><strong id="revenue-pending">—</strong>
+            </div>
+          </div>
+          <details id="revenue-editor">
+            <summary id="revenue-editor-title">Registar receita</summary>
+            <form id="revenue-form">
+              <div class="admin-grid">
+                <label class="field"
+                  >Descrição<input
+                    name="description"
+                    maxlength="200"
+                    required
+                    placeholder="Ex.: instalação de domótica"
+                /></label>
+                <label class="field"
+                  >Valor total (€)<input
+                    name="amount"
+                    type="number"
+                    min="0.01"
+                    max="1000000"
+                    step="0.01"
+                    required
+                    inputmode="decimal"
+                /></label>
+                <label class="field"
+                  >Data da receita<input
+                    name="revenue_date"
+                    type="date"
+                    min="2000-01-01"
+                    max="2100-12-31"
+                    required
+                /></label>
+                <label class="field"
+                  >Categoria<select name="category" required></select
+                ></label>
+                <label class="field"
+                  >Cliente (opcional)<input name="customer" maxlength="200"
+                /></label>
+                <label class="field"
+                  >Projeto / referência (opcional)<input
+                    name="project"
+                    maxlength="80"
+                    placeholder="Ex.: OR0042"
+                /></label>
+              </div>
+              <label class="field expense-notes"
+                >Notas (opcional)<textarea
+                  name="notes"
+                  maxlength="2000"
+                  rows="3"
+                ></textarea>
+              </label>
+              <label class="check-label"
+                ><input name="received" type="checkbox" />Receita
+                recebida</label
+              >
+              <div class="expense-actions">
+                <button class="button" type="submit">Guardar receita</button
+                ><button class="text-button" type="button" id="revenue-cancel">
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          </details>
+          <p id="revenue-count"></p>
+          <div id="revenue-list"></div>
+          <div class="admin-title">
+            <button type="button" class="text-button" id="revenue-prev">
+              Página anterior</button
+            ><span id="revenue-page"></span
+            ><button type="button" class="text-button" id="revenue-next">
+              Página seguinte
+            </button>
+          </div>
+        </section>
+        <section
+          class="admin-card"
+          data-admin-panel="balance"
+          id="monthly-balance"
+          hidden
+        >
+          <h2>Saldo mensal</h2>
+          <p>
+            Compare receitas e gastos pela data registada em cada movimento.
+            Registos arquivados não entram nos totais.
+          </p>
+          <form id="balance-filter" class="admin-grid">
+            <label class="field"
+              >Mês do resumo<input
+                type="month"
+                name="month"
+                min="2000-01"
+                max="2100-12"
+                required
+            /></label>
+            <button class="button" type="submit">Atualizar resumo</button>
+          </form>
+          <p id="balance-status" role="status"></p>
+          <div class="expense-totals" aria-live="polite">
+            <div>
+              <span>Receitas registadas</span
+              ><strong id="balance-revenues">—</strong>
+            </div>
+            <div>
+              <span>Gastos registados</span
+              ><strong id="balance-expenses">—</strong>
+            </div>
+            <div>
+              <span>Saldo previsto</span><strong id="balance-total">—</strong>
+            </div>
+          </div>
+          <p>
+            Saldo previsto = todas as receitas menos todos os gastos do mês,
+            incluindo pendentes.
+          </p>
+          <div class="expense-totals" aria-live="polite">
+            <div>
+              <span>Receitas recebidas</span
+              ><strong id="balance-received">—</strong>
+            </div>
+            <div>
+              <span>Gastos pagos</span><strong id="balance-paid">—</strong>
+            </div>
+            <div>
+              <span>Saldo liquidado</span
+              ><strong id="balance-settled">—</strong>
+            </div>
+          </div>
+          <p>
+            Saldo liquidado = receitas marcadas como recebidas menos gastos
+            marcados como pagos, entre os registos do mês selecionado. Não
+            representa o saldo da conta bancária nem usa a data efetiva do
+            pagamento.
+          </p>
+          <p id="balance-pending"></p>
         </section>
       </div>
     </main>

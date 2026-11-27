@@ -1500,3 +1500,21 @@ select {
     padding: 13px 8px;
   }
 }
+.admin-nav {
+  flex-wrap: wrap;
+}
+.admin-nav button {
+  min-width: 110px;
+}
+.expense-totals strong.negative {
+  color: #a53126;
+}
+#balance-filter input {
+  min-height: 45px;
+  width: 100%;
+  border: 1px solid #cbd3d3;
+  border-radius: 4px;
+  padding: 10px;
+  background: #fff;
+  color: var(--ink);
+}
