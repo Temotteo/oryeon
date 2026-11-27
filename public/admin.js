@@ -1,4 +1,5 @@
 import { euros } from "./estimate.js";
+import { setupExpenses } from "./admin-expenses.js";
 const $ = (s) => document.querySelector(s);
 let token = "",
   pricing,
@@ -16,6 +17,7 @@ async function request(url, options = {}) {
   if (!response.ok) {
     if (response.status === 401) {
       token = "";
+      expenseArea.clear();
       $("#dashboard").hidden = true;
       $("#login").hidden = false;
       $("#logout").hidden = true;
@@ -27,6 +29,24 @@ async function request(url, options = {}) {
 function status(message) {
   $("#status").textContent = message;
 }
+const expenseArea = setupExpenses(request);
+document.querySelectorAll("[data-admin-target]").forEach((button) =>
+  button.addEventListener("click", () => {
+    document
+      .querySelectorAll("[data-admin-panel]")
+      .forEach(
+        (panel) =>
+          (panel.hidden =
+            panel.dataset.adminPanel !== button.dataset.adminTarget),
+      );
+    document
+      .querySelectorAll("[data-admin-target]")
+      .forEach((item) =>
+        item.setAttribute("aria-pressed", String(item === button)),
+      );
+    if (button.dataset.adminTarget === "expenses") expenseArea.load();
+  }),
+);
 function fill() {
   const form = $("#pricing-form");
   $("#price-fields").replaceChildren();
@@ -130,6 +150,8 @@ $("#login").addEventListener("submit", async (event) => {
     $("#login").hidden = true;
     $("#dashboard").hidden = false;
     $("#logout").hidden = false;
+    if (!document.querySelector('[data-admin-panel="expenses"]').hidden)
+      await expenseArea.load();
     status("Sessão iniciada. As alterações de preços ficam registadas.");
   } catch (error) {
     status(error.message);
@@ -172,6 +194,7 @@ $("#logout").addEventListener("click", async () => {
     await request("/api/logout", { method: "POST" });
   } finally {
     token = "";
+    expenseArea.clear();
     $("#dashboard").hidden = true;
     $("#login").hidden = false;
     $("#logout").hidden = true;

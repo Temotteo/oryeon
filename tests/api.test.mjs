@@ -41,6 +41,8 @@ test("simulação, autenticação, preços e histórico", async (t) => {
     });
   assert.equal((await api("/")).status, 200);
   assert.equal((await api("/api/history")).status, 401);
+  assert.equal((await api("/api/expenses")).status, 401);
+  assert.equal((await api("/api/expenses", "POST", {})).status, 401);
   assert.equal((await api("/api/pricing", "PUT", {})).status, 401);
   assert.equal(
     (await api("/api/login", "POST", { password: "wrong-password" })).status,
@@ -110,9 +112,97 @@ test("simulação, autenticação, preços e histórico", async (t) => {
       (await api("/api/simulations", "POST", input)).json(),
     ),
   );
-  assert.equal(new Set(concurrent.map(record => record.reference)).size, 5);
-  assert.ok(concurrent.every(record => /^OR000[3-7]$/.test(record.reference)));
+  assert.equal(new Set(concurrent.map((record) => record.reference)).size, 5);
+  assert.ok(
+    concurrent.every((record) => /^OR000[3-7]$/.test(record.reference)),
+  );
   assert.equal((await api("/pricing.json")).status, 404);
+  const expense = {
+    description: "Alojamento",
+    category: "Software e alojamento",
+    expense_date: "2026-11-27",
+    amount_cents: 725,
+    supplier: "Render",
+    project: "",
+    notes: "",
+    paid: true,
+  };
+  const createdResponse = await api(
+    "/api/expenses",
+    "POST",
+    expense,
+    login.token,
+  );
+  assert.equal(createdResponse.status, 201);
+  const created = await createdResponse.json();
+  assert.equal(
+    (
+      await api(`/api/expenses/${created.id}`, "PUT", {
+        ...expense,
+        version: 1,
+      })
+    ).status,
+    401,
+  );
+  assert.equal(
+    (
+      await api(
+        "/api/expenses",
+        "POST",
+        { ...expense, amount_cents: -1 },
+        login.token,
+      )
+    ).status,
+    400,
+  );
+  const expenseList = await (
+    await api("/api/expenses?month=2026-11", "GET", undefined, login.token)
+  ).json();
+  assert.equal(expenseList.total, 725);
+  assert.equal(expenseList.paid, 725);
+  assert.equal(
+    (await api("/api/expenses?month=bad", "GET", undefined, login.token))
+      .status,
+    400,
+  );
+  assert.equal(
+    (
+      await api(
+        `/api/expenses/${created.id}`,
+        "PUT",
+        { ...expense, amount_cents: 800, version: 1 },
+        login.token,
+      )
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await api(
+        `/api/expenses/${created.id}`,
+        "PUT",
+        { ...expense, version: 1 },
+        login.token,
+      )
+    ).status,
+    409,
+  );
+  assert.equal(
+    (
+      await api(
+        `/api/expenses/${created.id}`,
+        "PATCH",
+        { archived: true, version: 2 },
+        login.token,
+      )
+    ).status,
+    200,
+  );
+  const archivedList = await (
+    await api("/api/expenses?archived=true", "GET", undefined, login.token)
+  ).json();
+  assert.equal(archivedList.items[0].id, created.id);
+  assert.equal(archivedList.total, 800);
   await api("/api/logout", "POST", {}, login.token);
   assert.equal(
     (await api("/api/history", "GET", undefined, login.token)).status,

@@ -5,6 +5,12 @@ import { fileURLToPath } from "node:url";
 import { randomBytes, timingSafeEqual, randomUUID } from "node:crypto";
 import pg from "pg";
 import { estimate } from "./public/estimate.js";
+import {
+  categories,
+  expenseSchema,
+  validateExpense,
+  createExpenseStore,
+} from "./expenses.mjs";
 const root = path.dirname(fileURLToPath(import.meta.url));
 const sessions = new Map(),
   attempts = new Map(),
@@ -18,6 +24,7 @@ const pool = process.env.DATABASE_URL
 if (!pool && process.env.NODE_ENV === "production")
   throw new Error("DATABASE_URL é obrigatório em produção.");
 if (pool) {
+  await pool.query(expenseSchema);
   await pool.query(
     `CREATE TABLE IF NOT EXISTS pricing_versions (version BIGINT PRIMARY KEY, configuration JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); CREATE TABLE IF NOT EXISTS simulations (id UUID PRIMARY KEY, input JSONB NOT NULL, result JSONB NOT NULL, pricing_version BIGINT REFERENCES pricing_versions(version), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()); CREATE INDEX IF NOT EXISTS simulations_created_at_idx ON simulations(created_at DESC);`,
   );
@@ -32,6 +39,7 @@ if (pool) {
   );
 }
 let localPricing = defaults;
+const expenses = createExpenseStore(pool);
 let localReferenceNumber = 0;
 function withReference(record) {
   return {
@@ -147,6 +155,75 @@ const server = http.createServer(async (req, res) => {
   );
   try {
     const url = new URL(req.url, "http://localhost");
+    if (
+      url.pathname === "/api/expenses" ||
+      url.pathname.startsWith("/api/expenses/")
+    ) {
+      if (!authorized(req))
+        return json(res, 401, {
+          error: "Sessão expirada. Inicie sessão novamente.",
+        });
+      if (url.pathname === "/api/expenses" && req.method === "GET") {
+        const month = url.searchParams.get("month") || "",
+          category = url.searchParams.get("category") || "",
+          state = url.searchParams.get("state") || "";
+        const page = Number(url.searchParams.get("page") || 1);
+        if (
+          (month && !/^(20\d{2}|2100)-(0[1-9]|1[0-2])$/.test(month)) ||
+          (category && !categories.includes(category)) ||
+          !["", "paid", "pending"].includes(state) ||
+          !Number.isInteger(page) ||
+          page < 1 ||
+          page > 100000
+        )
+          return json(res, 400, { error: "Filtros inválidos." });
+        return json(res, 200, {
+          ...(await expenses.list({
+            month,
+            category,
+            state,
+            page,
+            archived: url.searchParams.get("archived") === "true",
+          })),
+          categories,
+          persistent: !!pool,
+        });
+      }
+      const id = url.pathname.slice("/api/expenses/".length);
+      if (req.method === "POST" && url.pathname === "/api/expenses") {
+        const input = validateExpense(await body(req));
+        if (!input)
+          return json(res, 400, {
+            error: "Verifique a descrição, data, categoria e valor da despesa.",
+          });
+        return json(res, 201, await expenses.save(input));
+      }
+      if (req.method === "PUT" || req.method === "PATCH") {
+        if (
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+            id,
+          )
+        )
+          return json(res, 400, { error: "Despesa inválida." });
+        const data = await body(req);
+        const input =
+          req.method === "PATCH"
+            ? typeof data.archived === "boolean"
+              ? { archived: data.archived }
+              : null
+            : validateExpense(data);
+        if (!input || !Number.isInteger(data.version) || data.version < 1)
+          return json(res, 400, { error: "Dados inválidos." });
+        const result = await expenses.save(input, id, data.version);
+        return result
+          ? json(res, 200, result)
+          : json(res, 409, {
+              error:
+                "A despesa foi alterada ou já não existe. Atualize a lista antes de editar.",
+            });
+      }
+      return json(res, 405, { error: "Método não permitido." });
+    }
     if (url.pathname === "/api/pricing" && req.method === "GET")
       return json(res, 200, await getPricing());
     if (url.pathname === "/api/health") {

@@ -1381,3 +1381,122 @@ select {
 .steps li small {
   font-size: 12px;
 }
+.admin-nav {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 25px;
+}
+.admin-nav button {
+  flex: 1;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 15px;
+  background: var(--surface);
+  font-size: 15px;
+}
+.admin-nav button[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--ink);
+  border-color: var(--gold);
+}
+.admin-card[data-admin-panel] {
+  margin-top: 0;
+}
+.expense-totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 28px 0;
+}
+.expense-totals > div {
+  padding: 18px;
+  background: #e8eee9;
+  border-radius: 6px;
+}
+.expense-totals span {
+  display: block;
+  font-size: 13px;
+  color: #52666d;
+}
+.expense-totals strong {
+  display: block;
+  font-size: 23px;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.expense-section input:not([type="checkbox"]),
+.expense-section textarea {
+  width: 100%;
+  min-height: 45px;
+  border: 1px solid #cbd3d3;
+  border-radius: 4px;
+  padding: 10px 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+.expense-section select {
+  margin-top: 8px;
+}
+.expense-section summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 15px 0;
+}
+.expense-notes {
+  margin-top: 20px;
+}
+.expense-actions {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.expense-row {
+  padding: 22px 0;
+  border-top: 1px solid #cbd3d3;
+  overflow-wrap: anywhere;
+}
+.expense-row h3 {
+  font-size: 18px;
+  margin: 0;
+}
+.expense-row strong {
+  white-space: nowrap;
+}
+.expense-row p {
+  white-space: pre-wrap;
+  color: #52666d;
+  margin: 10px 0;
+}
+.expense-section #expense-status {
+  color: #735325;
+}
+.expense-section button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+@media (max-width: 600px) {
+  .expense-totals {
+    grid-template-columns: 1fr;
+  }
+  .expense-totals > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .expense-totals strong {
+    margin: 0;
+  }
+  .expense-row .admin-title {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .admin-nav {
+    gap: 6px;
+  }
+  .admin-nav button {
+    padding: 13px 8px;
+  }
+}

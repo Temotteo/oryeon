@@ -36,6 +36,14 @@ Se já existir uma base de dados, criar apenas o Web Service com `npm ci && npm 
 
 ## Preços e histórico
 
+### Gestão de gastos
+
+Em `/admin`, a secção **Gastos** permite criar e editar despesas com descrição, data, valor total em euros (incluindo IVA quando aplicável), categoria, fornecedor, referência de projeto e notas. Pode marcar cada despesa como paga ou pendente, filtrar por mês/categoria/pagamento e consultar os totais de todos os registos filtrados, mesmo quando a lista tem várias páginas.
+
+Os valores são guardados em cêntimos inteiros na tabela PostgreSQL `expenses`, criada automaticamente no arranque. O arquivo é reversível através do filtro **Arquivados** e do botão **Restaurar**. Edições simultâneas são protegidas por versão. Todos os endpoints de gastos exigem autenticação de administrador. Esta área é um registo de despesas, sem pagamentos automáticos nem substituição de software de contabilidade.
+
+### Simulador
+
 - `pricing.json` contém exclusivamente os valores de arranque, atualmente demonstrativos.
 - `/admin` permite alterar preços unitários, custo de integração, percentagem de instalação, amplitude do intervalo, multiplicadores e WhatsApp.
 - `pricing_versions` conserva todas as tabelas de preços. A gestão mostra as 25 versões mais recentes.

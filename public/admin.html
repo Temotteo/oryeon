@@ -35,7 +35,26 @@
         ><button class="button" type="submit">Entrar</button>
       </form>
       <div id="dashboard" hidden>
-        <form id="pricing-form" class="admin-card">
+        <nav class="admin-nav" aria-label="Áreas de gestão">
+          <button type="button" data-admin-target="prices" aria-pressed="true">
+            Preços
+          </button>
+          <button
+            type="button"
+            data-admin-target="history"
+            aria-pressed="false"
+          >
+            Simulações
+          </button>
+          <button
+            type="button"
+            data-admin-target="expenses"
+            aria-pressed="false"
+          >
+            Gastos
+          </button>
+        </nav>
+        <form id="pricing-form" class="admin-card" data-admin-panel="prices">
           <h2>Preços por unidade</h2>
           <p>
             Valores em euros, sem IVA. Alterações aplicam-se às próximas
@@ -97,7 +116,11 @@
             como demonstrativos</label
           ><button class="button" type="submit">Guardar preços</button>
         </form>
-        <section class="admin-card history-section">
+        <section
+          class="admin-card history-section"
+          data-admin-panel="history"
+          hidden
+        >
           <div class="admin-title">
             <h2>Histórico de simulações</h2>
             <button id="refresh" class="text-button">Atualizar</button>
@@ -115,6 +138,130 @@
             dados.
           </p>
           <div id="versions"></div>
+        </section>
+        <section
+          class="admin-card expense-section"
+          data-admin-panel="expenses"
+          hidden
+        >
+          <div class="admin-title">
+            <h2>Gestão de gastos</h2>
+            <button type="button" class="text-button" id="expense-refresh">
+              Atualizar
+            </button>
+          </div>
+          <p>
+            Registe os custos da ORYEON e acompanhe o que já foi pago e o que
+            está pendente. Introduza o valor total da despesa, incluindo IVA
+            quando aplicável.
+          </p>
+          <p id="expense-status" role="status"></p>
+          <form id="expense-filters" class="admin-grid">
+            <label class="field"
+              >Mês<input type="month" name="month" min="2000-01" max="2100-12"
+            /></label>
+            <label class="field"
+              >Categoria<select name="category">
+                <option value="">Todas as categorias</option>
+              </select></label
+            >
+            <label class="field"
+              >Pagamento<select name="state">
+                <option value="">Todos</option>
+                <option value="paid">Pago</option>
+                <option value="pending">Pendente</option>
+              </select></label
+            >
+            <label class="field"
+              >Registos<select name="archived">
+                <option value="false">Ativos</option>
+                <option value="true">Arquivados</option>
+              </select></label
+            >
+            <button type="submit" class="button">Aplicar filtros</button
+            ><button type="button" id="expense-clear" class="text-button">
+              Ver todos os meses
+            </button>
+          </form>
+          <div class="expense-totals" aria-live="polite">
+            <div>
+              <span>Total filtrado</span><strong id="expense-total">—</strong>
+            </div>
+            <div><span>Pago</span><strong id="expense-paid">—</strong></div>
+            <div>
+              <span>Pendente</span><strong id="expense-pending">—</strong>
+            </div>
+          </div>
+          <details id="expense-editor">
+            <summary id="expense-editor-title">Registar despesa</summary>
+            <form id="expense-form">
+              <div class="admin-grid">
+                <label class="field"
+                  >Descrição<input
+                    name="description"
+                    maxlength="200"
+                    required
+                    placeholder="Ex.: material para instalação"
+                /></label>
+                <label class="field"
+                  >Valor total (€)<input
+                    name="amount"
+                    type="number"
+                    min="0.01"
+                    max="1000000"
+                    step="0.01"
+                    required
+                    inputmode="decimal"
+                /></label>
+                <label class="field"
+                  >Data da despesa<input
+                    name="expense_date"
+                    type="date"
+                    min="2000-01-01"
+                    max="2100-12-31"
+                    required
+                /></label>
+                <label class="field"
+                  >Categoria<select name="category" required></select
+                ></label>
+                <label class="field"
+                  >Fornecedor (opcional)<input name="supplier" maxlength="200"
+                /></label>
+                <label class="field"
+                  >Projeto / referência (opcional)<input
+                    name="project"
+                    maxlength="80"
+                    placeholder="Ex.: OR0042"
+                /></label>
+              </div>
+              <label class="field expense-notes"
+                >Notas (opcional)<textarea
+                  name="notes"
+                  maxlength="2000"
+                  rows="3"
+                ></textarea>
+              </label>
+              <label class="check-label"
+                ><input name="paid" type="checkbox" />Despesa paga</label
+              >
+              <div class="expense-actions">
+                <button class="button" type="submit">Guardar despesa</button
+                ><button class="text-button" type="button" id="expense-cancel">
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          </details>
+          <p id="expense-count"></p>
+          <div id="expense-list"></div>
+          <div class="admin-title">
+            <button type="button" class="text-button" id="expense-prev">
+              Página anterior</button
+            ><span id="expense-page"></span
+            ><button type="button" class="text-button" id="expense-next">
+              Página seguinte
+            </button>
+          </div>
         </section>
       </div>
     </main>

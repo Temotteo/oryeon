@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test",
-    "check": "node --check server.mjs && node --check public/app.js && node --check public/admin.js"
+    "check": "node --check server.mjs && node --check expenses.mjs && node --check public/app.js && node --check public/admin.js && node --check public/admin-expenses.js"
   },
   "engines": {
     "node": ">=22"
