@@ -1,3 +1,4 @@
+import { setupProposals } from "./admin-proposals.js";
 import { euros } from "./estimate.js";
 import { setupExpenses } from "./admin-expenses.js";
 import { setupRevenues } from "./admin-revenues.js";
@@ -15,6 +16,16 @@ async function request(url, options = {}) {
       ...options.headers,
     },
   });
+  if (options.download && response.ok) {
+    const blob = await response.blob(),
+      href = URL.createObjectURL(blob),
+      a = document.createElement("a");
+    a.href = href;
+    a.download = options.download;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(href), 60000);
+    return;
+  }
   const data = await response.json();
   if (!response.ok) {
     if (response.status === 401) {
@@ -22,6 +33,7 @@ async function request(url, options = {}) {
       expenseArea.clear();
       revenueArea.clear();
       balanceArea.clear();
+      proposalArea.clear();
       $("#dashboard").hidden = true;
       $("#login").hidden = false;
       $("#logout").hidden = true;
@@ -36,6 +48,9 @@ function status(message) {
 const expenseArea = setupExpenses(request);
 const revenueArea = setupRevenues(request);
 const balanceArea = setupBalance(request);
+const proposalArea = setupProposals(request, (url, filename) =>
+  request(url, { download: filename }),
+);
 document.querySelectorAll("[data-admin-target]").forEach((button) =>
   button.addEventListener("click", () => {
     document
@@ -50,6 +65,7 @@ document.querySelectorAll("[data-admin-target]").forEach((button) =>
       .forEach((item) =>
         item.setAttribute("aria-pressed", String(item === button)),
       );
+    if (button.dataset.adminTarget === "proposals") proposalArea.load();
     if (button.dataset.adminTarget === "expenses") expenseArea.load();
     if (button.dataset.adminTarget === "revenues") revenueArea.load();
     if (button.dataset.adminTarget === "balance") balanceArea.load();
@@ -164,6 +180,8 @@ $("#login").addEventListener("submit", async (event) => {
       await revenueArea.load();
     if (!document.querySelector('[data-admin-panel="balance"]').hidden)
       await balanceArea.load();
+    if (!document.querySelector('[data-admin-panel="proposals"]').hidden)
+      await proposalArea.load();
     status("Sessão iniciada. As alterações de preços ficam registadas.");
   } catch (error) {
     status(error.message);
@@ -209,6 +227,7 @@ $("#logout").addEventListener("click", async () => {
     expenseArea.clear();
     revenueArea.clear();
     balanceArea.clear();
+    proposalArea.clear();
     $("#dashboard").hidden = true;
     $("#login").hidden = false;
     $("#logout").hidden = true;

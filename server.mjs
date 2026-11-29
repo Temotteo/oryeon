@@ -1,3 +1,9 @@
+import {
+  proposalSchema,
+  validateProposal,
+  createProposalStore,
+} from "./proposals.mjs";
+import { proposalPDF } from "./proposal-pdf.mjs";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -31,6 +37,7 @@ const pool = process.env.DATABASE_URL
 if (!pool && process.env.NODE_ENV === "production")
   throw new Error("DATABASE_URL é obrigatório em produção.");
 if (pool) {
+  await pool.query(proposalSchema);
   await pool.query(expenseSchema);
   await pool.query(revenueSchema);
   await pool.query(
@@ -47,6 +54,7 @@ if (pool) {
   );
 }
 let localPricing = defaults;
+const proposals = createProposalStore(pool);
 const expenses = createExpenseStore(pool);
 const revenues = createRevenueStore(pool);
 let localReferenceNumber = 0;
@@ -120,11 +128,11 @@ function validInput(p) {
     Object.values(p.quantities).some((v) => v > 0)
   );
 }
-async function body(req) {
+async function body(req, limit = 16000) {
   let text = "";
   for await (const chunk of req) {
     text += chunk;
-    if (text.length > 16000) throw new SyntaxError("Pedido demasiado grande.");
+    if (text.length > limit) throw new SyntaxError("Pedido demasiado grande.");
   }
   return JSON.parse(text);
 }
@@ -164,6 +172,97 @@ const server = http.createServer(async (req, res) => {
   );
   try {
     const url = new URL(req.url, "http://localhost");
+
+    if (
+      url.pathname === "/api/proposals" ||
+      url.pathname.startsWith("/api/proposals/")
+    ) {
+      if (!authorized(req))
+        return json(res, 401, {
+          error: "Sessão expirada. Inicie sessão novamente.",
+        });
+      if (url.pathname === "/api/proposals") {
+        if (req.method === "GET") {
+          const page = Number(url.searchParams.get("page") || 1),
+            search = url.searchParams.get("search") || "";
+          if (
+            !Number.isInteger(page) ||
+            page < 1 ||
+            page > 100000 ||
+            search.length > 180
+          )
+            return json(res, 400, { error: "Filtros inválidos." });
+          return json(res, 200, {
+            ...(await proposals.list(page, search)),
+            persistent: !!pool,
+          });
+        }
+        if (req.method === "POST") {
+          const input = validateProposal(await body(req, 1000000));
+          if (!input)
+            return json(res, 400, {
+              error:
+                "Verifique os campos, datas e valores da proposta (máximo 30 secções e 300 linhas).",
+            });
+          return json(res, 201, await proposals.save(input));
+        }
+      }
+      const match = url.pathname.match(
+        /^\/api\/proposals\/([0-9a-f-]{36})(?:\/(pdf|revisions))?$/i,
+      );
+      if (
+        !match ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          match[1],
+        )
+      )
+        return json(res, 404, { error: "Proposta não encontrada." });
+      const [, id, action] = match;
+      if (req.method === "PUT" && !action) {
+        const data = await body(req, 1000000),
+          input = validateProposal(data);
+        if (!input || !Number.isInteger(data.version) || data.version < 1)
+          return json(res, 400, { error: "Dados da proposta inválidos." });
+        const result = await proposals.save(input, id, data.version);
+        return result
+          ? json(res, 200, result)
+          : json(res, 409, {
+              error:
+                "A proposta foi alterada noutra sessão. Abra a versão atual antes de guardar.",
+            });
+      }
+      if (req.method === "GET") {
+        const version = url.searchParams.has("version")
+          ? Number(url.searchParams.get("version"))
+          : undefined;
+        if (
+          version !== undefined &&
+          (!Number.isInteger(version) || version < 1)
+        )
+          return json(res, 400, { error: "Revisão inválida." });
+        const record = await proposals.get(id, version);
+        if (!record)
+          return json(res, 404, { error: "Proposta não encontrada." });
+        if (action === "revisions")
+          return json(res, 200, { items: await proposals.history(id) });
+        if (action === "pdf") {
+          const pdf = await proposalPDF(record);
+          res.writeHead(200, {
+            "Content-Type": "application/pdf",
+            "Content-Disposition":
+              'attachment; filename="' +
+              record.reference +
+              "-v" +
+              record.version +
+              '.pdf"',
+            "Cache-Control": "no-store",
+          });
+          return res.end(pdf);
+        }
+        return json(res, 200, record);
+      }
+      return json(res, 405, { error: "Método não permitido." });
+    }
     if (url.pathname === "/api/finance/evolution" && req.method === "GET") {
       if (!authorized(req))
         return json(res, 401, {

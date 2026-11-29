@@ -67,7 +67,176 @@
           >
             Saldo mensal
           </button>
+          <button
+            type="button"
+            data-admin-target="proposals"
+            aria-pressed="false"
+          >
+            Propostas
+          </button>
         </nav>
+        <section
+          class="admin-card expense-section proposal-area"
+          data-admin-panel="proposals"
+          hidden
+        >
+          <h2>Propostas ORYEON</h2>
+          <p>
+            Crie propostas por especialidade, com materiais, serviços e
+            condições. Guarde e descarregue o PDF para enviar ao cliente.
+          </p>
+          <p id="proposal-status" role="status"></p>
+          <button type="button" id="proposal-new" class="button">
+            Nova proposta
+          </button>
+          <form id="proposal-search-form" class="expense-actions">
+            <label class="field"
+              >Pesquisar por cliente, projeto ou referência<input
+                id="proposal-search"
+                maxlength="180"
+                type="search" /></label
+            ><button type="submit" class="text-button">Pesquisar</button>
+          </form>
+          <p id="proposal-list-info"></p>
+          <div id="proposal-list"></div>
+          <div class="expense-actions">
+            <button type="button" id="proposal-prev" class="text-button">
+              Anterior</button
+            ><button type="button" id="proposal-next" class="text-button">
+              Seguinte
+            </button>
+          </div>
+          <form id="proposal-form">
+            <h3 id="proposal-reference">Nova proposta ORYEON</h3>
+            <p>Emitida por ORYEON · geral@oryeon.pt · +351 939 648 882</p>
+            <div class="admin-grid">
+              <label class="field"
+                >Título / projeto<input
+                  data-proposal-field="title"
+                  type="text"
+                  maxlength="180"
+                  required /></label
+              ><label class="field"
+                >Cliente<input
+                  data-proposal-field="customer"
+                  type="text"
+                  maxlength="180"
+                  required /></label
+              ><label class="field"
+                >Email do cliente<input
+                  data-proposal-field="customer_email"
+                  type="text"
+                  maxlength="180" /></label
+              ><label class="field"
+                >Telefone do cliente<input
+                  data-proposal-field="customer_phone"
+                  type="text"
+                  maxlength="30" /></label
+              ><label class="field"
+                >NIF do cliente<input
+                  data-proposal-field="customer_nif"
+                  type="text"
+                  maxlength="30" /></label
+              ><label class="field"
+                >Local da obra<input
+                  data-proposal-field="address"
+                  type="text"
+                  maxlength="400" /></label
+              ><label class="field"
+                >NIF da ORYEON<input
+                  data-proposal-field="issuer_nif"
+                  type="text"
+                  maxlength="30" /></label
+              ><label class="field"
+                >Morada da ORYEON<input
+                  data-proposal-field="issuer_address"
+                  type="text"
+                  maxlength="400" /></label
+              ><label class="field"
+                >Data<input
+                  data-proposal-field="date"
+                  type="date"
+                  required /></label
+              ><label class="field"
+                >Válida até<input
+                  data-proposal-field="valid_until"
+                  type="date"
+                  required
+              /></label>
+              <label class="field"
+                >Estado<select data-proposal-field="state">
+                  <option>Rascunho</option>
+                  <option>Enviada</option>
+                  <option>Aceite</option>
+                  <option>Recusada</option>
+                </select></label
+              >
+            </div>
+            <p>
+              O estado é atualizado manualmente. Guardar ou descarregar não
+              envia a proposta.
+            </p>
+            <label class="field"
+              >Apresentação<textarea
+                data-proposal-field="intro"
+                maxlength="4000"
+                rows="3"
+              ></textarea>
+            </label>
+            <div class="expense-actions">
+              <button type="button" id="proposal-template" class="text-button">
+                Usar modelo por especialidades</button
+              ><button
+                type="button"
+                id="proposal-duplicate"
+                class="text-button"
+                disabled
+              >
+                Duplicar proposta
+              </button>
+            </div>
+            <p>
+              Escolha a base e taxa de IVA em cada linha. Opções separadas ficam
+              fora do total principal. Limite: 30 secções e 300 linhas.
+            </p>
+            <div id="proposal-sections"></div>
+            <button type="button" id="proposal-add-section" class="text-button">
+              Adicionar secção
+            </button>
+            <label class="field"
+              >Condições gerais, pagamento, prazos e exclusões<textarea
+                data-proposal-field="conditions"
+                maxlength="6000"
+                rows="5"
+              ></textarea>
+            </label>
+            <p
+              id="proposal-totals"
+              class="proposal-total"
+              aria-live="polite"
+            ></p>
+            <p>
+              Totais arredondados por linha. Os preços desta proposta ficam
+              independentes do simulador. Uma proposta aceite não cria uma
+              receita automaticamente.
+            </p>
+            <div class="expense-actions">
+              <button type="submit" id="proposal-save" class="button">
+                Guardar proposta</button
+              ><button
+                type="button"
+                id="proposal-pdf"
+                class="text-button"
+                disabled
+              >
+                Descarregar PDF</button
+              ><button type="button" id="proposal-history" class="text-button">
+                Revisões guardadas
+              </button>
+            </div>
+            <div id="proposal-revisions" class="expense-actions"></div>
+          </form>
+        </section>
         <form id="pricing-form" class="admin-card" data-admin-panel="prices">
           <h2>Preços por unidade</h2>
           <p>

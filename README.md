@@ -56,6 +56,16 @@ O resumo exclui movimentos arquivados e mostra saldos negativos. É um resumo do
 
 O separador **Saldo mensal** inclui gráficos dos últimos 6 ou 12 meses até ao mês selecionado: barras de receitas/gastos e linha do saldo mensal (não acumulado). O seletor distingue valores registados, incluindo pendentes, de receitas recebidas/gastos pagos. Meses sem movimentos aparecem a zero; arquivados são excluídos. Uma tabela apresenta todos os valores exatos e os gráficos podem ser deslocados horizontalmente em ecrãs pequenos. O endpoint autenticado `/api/finance/evolution` agrega os dados no PostgreSQL numa única consulta.
 
+### Propostas comerciais
+
+Em **Admin → Propostas**, crie e edite propostas ORYEON com dados do cliente/obra, identificação fiscal e morada do emissor, validade, apresentação e condições gerais. O modelo por especialidades prepara secções de elétrica, ITED, iluminação, domótica, gestão de potência, segurança, som e fotovoltaico, sem copiar preços ou dados do fornecedor do documento de referência. Pode acrescentar, reordenar e remover secções, adicionar materiais/serviços e marcar secções como opcionais.
+
+Cada linha indica descrição, quantidade (até três casas decimais), unidade, preço unitário, taxa de IVA e se o preço já inclui IVA. O servidor recalcula os totais em cêntimos, arredondados por linha, separa base e imposto e exclui opções do total principal. Limites: 30 secções, 100 linhas por secção e 300 linhas por proposta. Valores desta área são independentes da tabela do simulador.
+
+As tabelas PostgreSQL `proposals` e `proposal_revisions` são criadas automaticamente no arranque. A referência sequencial começa em **ORP00001**; cada gravação cria uma revisão do documento, em transação e com controlo de concorrência. É possível pesquisar, duplicar uma proposta e descarregar o PDF de qualquer revisão. Sem PostgreSQL, os dados de teste são temporários. As APIs de consulta, edição, revisões e PDF exigem a sessão de administrador; não existem links públicos para documentos de clientes.
+
+O PDF, gerado no servidor com PDFKit, inclui identidade/contactos ORYEON, resumo por secção, detalhe, opções, condições e numeração de páginas. **O envio é manual:** descarregue e anexe o PDF ao email ou WhatsApp do cliente. O estado Rascunho/Enviada/Aceite/Recusada é manual; guardar ou descarregar não envia mensagens. Uma proposta aceite não cria receitas automaticamente, e o documento não é uma fatura. Não são necessárias novas variáveis no Render: o deploy instala a dependência e usa a base existente.
+
 ### Simulador
 
 - `pricing.json` contém exclusivamente os valores de arranque, atualmente demonstrativos.

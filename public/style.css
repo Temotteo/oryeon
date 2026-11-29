@@ -1623,3 +1623,85 @@ select {
 .finance-trends #trend-status {
   min-height: 22px;
 }
+
+.proposal-area .field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+}
+.proposal-area select {
+  width: 100%;
+  min-height: 46px;
+}
+.proposal-area textarea {
+  resize: vertical;
+}
+.proposal-section {
+  border: 1px solid #b7c8ca;
+  border-radius: 12px;
+  padding: 20px;
+  margin: 24px 0;
+  min-width: 0;
+}
+.proposal-section legend {
+  font-weight: 700;
+  padding: 0 10px;
+}
+.proposal-line {
+  border: 0;
+  background: #e9eeec;
+  border-radius: 8px;
+  padding: 16px;
+  margin: 18px 0;
+  min-width: 0;
+}
+.proposal-line-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.proposal-total {
+  background: #082632;
+  color: #fff !important;
+  padding: 20px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 18px !important;
+}
+.proposal-area .text-button {
+  color: #173e50;
+}
+.proposal-area #proposal-form {
+  border-top: 1px solid #bac9cb;
+  margin-top: 32px;
+  padding-top: 24px;
+}
+.proposal-area #proposal-status {
+  white-space: pre-wrap;
+}
+.proposal-area input,
+.proposal-area textarea {
+  min-width: 0;
+}
+.proposal-area .check-label {
+  flex-direction: row;
+  align-items: center;
+}
+.proposal-area button:disabled {
+  opacity: 0.5;
+}
+@media (max-width: 600px) {
+  .proposal-line-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .proposal-section {
+    padding: 12px;
+  }
+  .proposal-line {
+    padding: 10px;
+  }
+  .proposal-area .expense-actions {
+    gap: 16px;
+  }
+}
